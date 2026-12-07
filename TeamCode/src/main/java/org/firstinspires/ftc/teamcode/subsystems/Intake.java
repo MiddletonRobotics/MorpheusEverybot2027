@@ -8,7 +8,7 @@ public class Intake extends SubsystemBase {
     private final Motor intakeMotor;
 
     public Intake(final HardwareMap hMap) {
-        intakeMotor = new Motor(hMap, "intake", Motor.GoBILDA.RPM_435);
+        intakeMotor = new Motor(hMap, "intake", Motor.GoBILDA.RPM_312);
         intakeMotor.setRunMode(Motor.RunMode.RawPower);
     }
 
