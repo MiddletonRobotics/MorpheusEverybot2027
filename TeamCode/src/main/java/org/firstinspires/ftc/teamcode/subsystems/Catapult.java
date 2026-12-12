@@ -16,7 +16,7 @@ public class Catapult extends SubsystemBase {
 
     public static double RETURN_POWER = 1.0; // power used to pull the arm back down
     public static double LAUNCH_MS = 250;    // how long to drive the arm up
-    public static double RETURN_MS = 300;    // how long to pull it back down
+    public static double RETURN_MS = 500;    // how long to pull it back down
 
     private final Motor left, right;
 
