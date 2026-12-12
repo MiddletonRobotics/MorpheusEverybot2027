@@ -20,6 +20,17 @@ public class Drivetrain extends SubsystemBase {
     public static double PINPOINT_X_OFFSET_MM = 0.0;
     public static double PINPOINT_Y_OFFSET_MM = 0.0;
 
+    // Heading hold (tunable live from Panels).
+    public static boolean HEADING_HOLD_ENABLED = true;
+    public static double HEADING_KP = 1.0;            // turn power per radian of error
+    public static double MAX_HOLD_CORRECTION = 0.3;   // cap on correction turn power
+    public static double TURN_DEADBAND = 0.05;        // stick below this = "not turning"
+    public static double HOLD_SETTLE_SEC = 0.25;      // wait after releasing turn before locking
+
+    private boolean holdingHeading = false;
+    private double targetHeadingRad = 0;
+    private long lastTurnInputNanos = 0;
+
     private final Motor frontLeft, frontRight, backLeft, backRight;
     private GoBildaPinpointDriver pinpoint;
     private IMU imu;
@@ -53,7 +64,9 @@ public class Drivetrain extends SubsystemBase {
                     GoBildaPinpointDriver.EncoderDirection.FORWARD,
                     GoBildaPinpointDriver.EncoderDirection.FORWARD
             );
-            pinpoint.resetPosAndIMU();
+            // No reset here on purpose: the Pinpoint zeroes its position and calibrates its
+            // IMU by itself when it powers on, and keeps tracking across OpModes. So heading
+            // is set when the robot turns on, never at OpMode init. Use resetHeading() to re-zero.
             isPinpointPresent = true;
         } catch (Exception e) {
             pinpoint = null;
@@ -97,6 +110,7 @@ public class Drivetrain extends SubsystemBase {
             pinpoint.resetPosAndIMU();
             userResetOffsetRad = 0;
         }
+        holdingHeading = false; // raw heading may have jumped; re-lock on the new value
     }
 
     /** Sets the alliance starting heading offset in radians (e.g. 0 for Red, Math.PI for Blue). */
@@ -166,7 +180,37 @@ public class Drivetrain extends SubsystemBase {
         double heading = getHeadingRad();
         double rotX = strafe * Math.cos(heading) + forward * Math.sin(heading);
         double rotY = -strafe * Math.sin(heading) + forward * Math.cos(heading);
-        drive(rotY, rotX, turn);
+        drive(rotY, rotX, applyHeadingHold(turn));
+    }
+
+    /**
+     * Heading hold: while the driver isn't turning, steer back to the heading the robot
+     * had when they let go of the turn stick. Cancels mechanical drift when driving straight.
+     */
+    private double applyHeadingHold(double turn) {
+        long now = System.nanoTime();
+        double rawHeading = getRawHeadingRad();
+
+        if (!HEADING_HOLD_ENABLED || Math.abs(turn) > TURN_DEADBAND) {
+            // Driver is turning: follow them and forget any held heading.
+            holdingHeading = false;
+            lastTurnInputNanos = now;
+            return turn;
+        }
+
+        // Let the robot's rotation settle after the stick is released before locking on.
+        if (!holdingHeading) {
+            if ((now - lastTurnInputNanos) / 1e9 < HOLD_SETTLE_SEC) {
+                return 0;
+            }
+            targetHeadingRad = rawHeading;
+            holdingHeading = true;
+        }
+
+        // Positive drive() turn spins the robot clockwise, which decreases heading.
+        double error = AngleUnit.normalizeRadians(rawHeading - targetHeadingRad);
+        double correction = HEADING_KP * error;
+        return Math.max(-MAX_HOLD_CORRECTION, Math.min(MAX_HOLD_CORRECTION, correction));
     }
 
     public void stop() {

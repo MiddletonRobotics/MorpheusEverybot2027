@@ -11,11 +11,12 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
 @TeleOp(name = "Blue Side Field-Centric TeleOp", group = "TeleOp")
 public class BlueFieldCentricTeleOp extends CommandOpMode {
     private Drivetrain drivetrain;
+    private Intake intake;
 
     @Override
     public void initialize() {
         drivetrain = new Drivetrain(hardwareMap);
-        Intake intake = new Intake(hardwareMap);
+        intake = new Intake(hardwareMap);
         Catapult catapult = new Catapult(hardwareMap);
 
         // Blue Alliance heading offset (180 degrees / PI radians)
@@ -42,6 +43,7 @@ public class BlueFieldCentricTeleOp extends CommandOpMode {
         telemetry.addData("Field Heading (deg)", "%.1f", drivetrain.getHeadingDeg());
         telemetry.addData("Shot powers (1/2/3/4)", "%.2f / %.2f / %.2f / %.2f",
                 Catapult.SHOOT_1, Catapult.SHOOT_2, Catapult.SHOOT_3, Catapult.SHOOT_4);
+        telemetry.addData("Intake Servo", "%s  cmd=%.3f", intake.isServoUp() ? "MOVED" : "HOME", intake.getServoCommand());
         telemetry.update();
     }
 }

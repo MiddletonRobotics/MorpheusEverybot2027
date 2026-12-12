@@ -42,6 +42,11 @@ public class TeleOpBindings {
                         () -> intake.intake(0),
                         intake));
 
+        // INTAKE SERVO: tap X = up 20 deg, tap again = back to 0, and so on.
+        // No subsystem requirement on purpose, so it doesn't interrupt the intake motor.
+        new GamepadButton(driver, GamepadKeys.Button.X)
+                .whenPressed(new InstantCommand(intake::toggleServo));
+
         // CATAPULT: right trigger = 4 balls, Y = 3, B = 2, A = 1.
         // The 'false' makes the shot uninterruptible, so extra presses mid-shot are ignored.
         new Trigger(() -> driver.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > TRIGGER_THRESHOLD)
